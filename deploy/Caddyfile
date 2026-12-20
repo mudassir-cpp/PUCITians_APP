@@ -1,0 +1,28 @@
+api.pucit.app {
+	encode gzip
+	reverse_proxy api:8000
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}
+
+media.pucit.app {
+	root * /srv/media
+	file_server
+	header {
+		Cache-Control "public, max-age=31536000, immutable"
+		X-Content-Type-Options nosniff
+	}
+}
+
+pucit.app {
+	root * /srv/www
+	file_server
+}
+
+admin.pucit.app {
+	root * /srv/admin
+	file_server
+	try_files {path} /index.html
+}
