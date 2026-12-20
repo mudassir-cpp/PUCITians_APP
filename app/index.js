@@ -1,73 +1,54 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-
-function continueAs(role) {
-  router.replace({ pathname: '/(tabs)/classes', params: { role } });
-}
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { Link } from 'expo-router';
+import { useAuth } from '../context/AuthContext';
+import { Button, Card, Field, Muted, Screen, Title, colors } from '../components/ui';
+import { messageOf } from '../lib/query';
+import { hasSupabaseConfig } from '../DB/lib/supabase';
 
 export default function LoginScreen() {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function onLogin() {
+    setBusy(true);
+    setError('');
+    try {
+      await signIn(email.trim(), password);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>PUCITians</Text>
-      <Text style={styles.subtitle}>Academic Hub for PUCIT Students</Text>
-      <Text style={styles.hint}>Static demo login — no Google account needed yet</Text>
-
-      <Pressable style={styles.button} onPress={() => continueAs('student')}>
-        <Text style={styles.buttonText}>Continue as Student</Text>
-      </Pressable>
-
-      <Pressable style={[styles.button, styles.secondary]} onPress={() => continueAs('ta')}>
-        <Text style={styles.buttonText}>Continue as TA</Text>
-      </Pressable>
-
-      <Pressable style={[styles.button, styles.secondary]} onPress={() => continueAs('admin')}>
-        <Text style={styles.buttonText}>Continue as Admin</Text>
-      </Pressable>
-    </View>
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 72 }}>
+          <Card>
+            <Title>PUCITians</Title>
+            <Muted>PUCIT classes, marks, and wiki in one app.</Muted>
+          </Card>
+          {!hasSupabaseConfig() ? <Text style={{ color: colors.danger, marginTop: 12 }}>Add the Supabase URL and key in .env.</Text> : null}
+          <Field
+            style={{ marginTop: 22 }}
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
+          {error ? <Text style={{ color: colors.danger, marginBottom: 10 }}>{error}</Text> : null}
+          <Button label={busy ? 'Signing in…' : 'Sign in'} onPress={onLogin} disabled={busy} />
+          <Link href="/signup" style={{ color: colors.accent, fontWeight: '700', marginTop: 8 }}>Create account</Link>
+          <Link href="/forgot" style={{ color: colors.muted, marginTop: 10 }}>Forgot password</Link>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f7fb',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1a2b4a',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: '#5a6a85',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  hint: {
-    fontSize: 13,
-    color: '#8a97ad',
-    textAlign: 'center',
-    marginBottom: 28,
-  },
-  button: {
-    width: '100%',
-    maxWidth: 320,
-    backgroundColor: '#1a4f9c',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  secondary: {
-    backgroundColor: '#2f6fb5',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});

@@ -1,76 +1,64 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { classes, marks } from '../../data/staticData';
+import { useCallback, useState } from 'react';
+import { FlatList, Text } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useAuth } from '../../context/AuthContext';
+import { supabase } from '../../DB/lib/supabase';
+import { Card, Muted, Screen, Title, colors } from '../../components/ui';
+import { messageOf, must } from '../../lib/query';
 
 export default function MarksheetScreen() {
   const { id } = useLocalSearchParams();
-  const classItem = classes.find((item) => item.id === id);
-  const rows = marks.filter((item) => item.classId === id);
+  const { profile } = useAuth();
+  const [course, setCourse] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [error, setError] = useState('');
+
+  useFocusEffect(useCallback(() => {
+    async function load() {
+      try {
+        const item = await must(supabase.from('classes').select('*').eq('id', Number(id)).single());
+        setCourse(item);
+        const columns = await must(supabase.from('mark_columns').select('*').eq('class_id', Number(id)));
+        const ids = columns.map((column) => column.id);
+        const entries = ids.length
+          ? await must(supabase.from('mark_entries').select('*').in('column_id', ids).eq('student_id', profile.id))
+          : [];
+        setRows(columns.map((column) => ({
+          ...column,
+          score: entries.find((entry) => entry.column_id === column.id)?.score,
+        })));
+        setError('');
+      } catch (err) {
+        setError(messageOf(err));
+      }
+    }
+    if (profile) load();
+  }, [id, profile]));
+
+  const visible = rows.filter((row) => row.visible_to_students || profile?.role !== 'Student');
+  const scored = visible.filter((row) => row.score != null);
+  const total = scored.reduce((sum, row) => sum + Number(row.score), 0);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>
-        {classItem ? `${classItem.code} marksheet` : 'Marksheet'}
-      </Text>
-      <Text style={styles.note}>Only fields allowed for this student are shown (static sample).</Text>
-
+    <Screen>
       <FlatList
-        data={rows}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>No marks available yet.</Text>}
+        data={visible}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={{ padding: 16 }}
+        ListHeaderComponent={
+          <>
+            <Title>{course ? `${course.title} marksheet` : 'Marksheet'}</Title>
+            <Muted>Only marks shared with you are listed. Visible total {total}.</Muted>
+          </>
+        }
+        ListEmptyComponent={<Muted>{error || 'No marks available yet.'}</Muted>}
         renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.field}>{item.field}</Text>
-            <Text style={styles.value}>{item.value}</Text>
-          </View>
+          <Card>
+            <Text style={{ color: colors.muted }}>{item.name}</Text>
+            <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 18 }}>{item.score ?? 'Pending'}</Text>
+          </Card>
         )}
       />
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f7fb',
-  },
-  heading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1a2b4a',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  note: {
-    fontSize: 13,
-    color: '#5a6a85',
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-  list: {
-    padding: 16,
-    gap: 10,
-  },
-  row: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#e4e9f2',
-  },
-  field: {
-    fontSize: 14,
-    color: '#5a6a85',
-    marginBottom: 4,
-  },
-  value: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1a2b4a',
-  },
-  empty: {
-    color: '#8a97ad',
-  },
-});

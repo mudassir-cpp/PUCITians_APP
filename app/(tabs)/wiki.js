@@ -1,173 +1,120 @@
-import { useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { wikiPosts } from '../../data/staticData';
+import { useCallback, useState } from 'react';
+import { FlatList, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useAuth } from '../../context/AuthContext';
+import { supabase } from '../../DB/lib/supabase';
+import { Button, Card, Field, Muted, Screen, Title, colors } from '../../components/ui';
+import { messageOf, must } from '../../lib/query';
 
 export default function WikiScreen() {
-  const [posts, setPosts] = useState(wikiPosts);
+  const { profile } = useAuth();
+  const [posts, setPosts] = useState([]);
+  const [mine, setMine] = useState([]);
+  const [pending, setPending] = useState([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [message, setMessage] = useState('');
 
-  function submitDraft() {
+  const load = useCallback(async () => {
+    if (!profile) return;
+    try {
+      setPosts(await must(supabase.from('wiki_posts').select('*').eq('status', 'Approved').order('created_at', { ascending: false })));
+      setMine(await must(supabase.from('wiki_posts').select('*').eq('author_id', profile.id).order('created_at', { ascending: false })));
+      if (profile.role === 'Admin') {
+        setPending(await must(supabase.from('wiki_posts').select('*').eq('status', 'Pending').order('created_at', { ascending: false })));
+      }
+      setMessage('');
+    } catch (err) {
+      setMessage(messageOf(err));
+    }
+  }, [profile]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  async function submit() {
     if (!title.trim() || !body.trim()) {
       setMessage('Please enter a title and body.');
       return;
     }
+    try {
+      await must(supabase.from('wiki_posts').insert({
+        author_id: profile.id,
+        title: title.trim(),
+        body: body.trim(),
+        status: 'Pending',
+      }));
+      setTitle('');
+      setBody('');
+      setMessage('Draft sent for review.');
+      await load();
+    } catch (err) {
+      setMessage(messageOf(err));
+    }
+  }
 
-    const draft = {
-      id: `local-${Date.now()}`,
-      title: title.trim(),
-      body: body.trim(),
-      author: 'You',
-      status: 'pending',
-    };
-
-    setPosts((current) => [draft, ...current]);
-    setTitle('');
-    setBody('');
-    setMessage('Draft saved locally (not sent to a server).');
+  async function setStatus(id, status) {
+    try {
+      await must(supabase.from('wiki_posts').update({ status }).eq('id', id));
+      await must(supabase.from('activity_logs').insert({ user_id: profile.id, action: status, detail: `Wiki ${id}` }));
+      await load();
+    } catch (err) {
+      setMessage(messageOf(err));
+    }
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.section}>Approved posts</Text>
+    <Screen>
       <FlatList
-        data={posts.filter((item) => item.status === 'approved')}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>No posts yet.</Text>}
+        data={posts}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={{ padding: 16 }}
+        ListHeaderComponent={
+          <View>
+            <Title>Wiki</Title>
+            {profile?.role === 'Admin' ? (
+              <View>
+                <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.ink }}>Pending posts</Text>
+                {pending.map((item) => (
+                  <Card key={item.id}>
+                    <Text style={{ fontWeight: '700', color: colors.ink }}>{item.title}</Text>
+                    <Muted>{item.body}</Muted>
+                    <Button label="Approve" tone="mint" onPress={() => setStatus(item.id, 'Approved')} />
+                    <Button label="Reject" tone="danger" onPress={() => setStatus(item.id, 'Rejected')} />
+                  </Card>
+                ))}
+              </View>
+            ) : null}
+            <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.ink }}>Approved posts</Text>
+          </View>
+        }
+        ListEmptyComponent={<Muted>No approved posts yet.</Muted>}
         ListFooterComponent={
-          <View style={styles.form}>
-            <Text style={styles.section}>Submit a draft</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Title"
-              value={title}
-              onChangeText={setTitle}
-            />
-            <TextInput
-              style={[styles.input, styles.multiline]}
-              placeholder="Write your guide..."
-              value={body}
-              onChangeText={setBody}
-              multiline
-            />
-            <Pressable style={styles.button} onPress={submitDraft}>
-              <Text style={styles.buttonText}>Submit draft</Text>
-            </Pressable>
-            {message ? <Text style={styles.message}>{message}</Text> : null}
-
-            <Text style={[styles.section, styles.pendingHeading]}>Your local drafts</Text>
-            {posts
-              .filter((item) => item.status === 'pending')
-              .map((item) => (
-                <View key={item.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardBody}>{item.body}</Text>
-                  <Text style={styles.cardMeta}>Pending · {item.author}</Text>
-                </View>
-              ))}
+          <View>
+            {profile?.role === 'Student' ? (
+              <View>
+                <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.ink }}>Write guide</Text>
+                <Field placeholder="Title" value={title} onChangeText={setTitle} />
+                <Field placeholder="Write your guide..." value={body} onChangeText={setBody} multiline />
+                <Button label="Submit draft" onPress={submit} />
+              </View>
+            ) : null}
+            {message ? <Muted>{message}</Muted> : null}
+            <Text style={{ fontWeight: '800', marginVertical: 8, color: colors.ink }}>My drafts</Text>
+            {mine.filter((item) => item.status !== 'Approved').map((item) => (
+              <Card key={item.id}>
+                <Text style={{ fontWeight: '700', color: colors.ink }}>{item.title}</Text>
+                <Muted>{item.status}</Muted>
+              </Card>
+            ))}
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardBody}>{item.body}</Text>
-            <Text style={styles.cardMeta}>
-              {item.author} · {item.status}
-            </Text>
-          </View>
+          <Card>
+            <Text style={{ fontWeight: '700', color: colors.ink }}>{item.title}</Text>
+            <Muted>{item.body}</Muted>
+          </Card>
         )}
       />
-    </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f7fb',
-  },
-  section: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1a2b4a',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  pendingHeading: {
-    paddingHorizontal: 0,
-    marginTop: 8,
-  },
-  list: {
-    paddingHorizontal: 16,
-    paddingBottom: 32,
-    gap: 10,
-  },
-  card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#e4e9f2',
-    marginBottom: 10,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1a2b4a',
-    marginBottom: 6,
-  },
-  cardBody: {
-    fontSize: 14,
-    color: '#3d4d66',
-    marginBottom: 6,
-  },
-  cardMeta: {
-    fontSize: 12,
-    color: '#8a97ad',
-  },
-  form: {
-    marginTop: 12,
-  },
-  input: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d7deea',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 10,
-    fontSize: 15,
-  },
-  multiline: {
-    minHeight: 90,
-    textAlignVertical: 'top',
-  },
-  button: {
-    backgroundColor: '#1a4f9c',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  message: {
-    marginTop: 10,
-    color: '#1a4f9c',
-    fontSize: 13,
-  },
-  empty: {
-    color: '#8a97ad',
-  },
-});
