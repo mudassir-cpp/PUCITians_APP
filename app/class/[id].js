@@ -136,10 +136,10 @@ export default function ClassScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ padding: 16 }}>
-        <View style={{ backgroundColor: toneFor(course.id), borderRadius: 22, padding: 18, marginBottom: 14 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.86)', fontWeight: '700' }}>{course.invite_code}</Text>
-          <Text style={{ color: '#fff', fontSize: 26, fontWeight: '700', marginTop: 6 }}>{course.title}</Text>
+        <View style={{ backgroundColor: toneFor(course.id), borderRadius: 8, padding: 18, marginBottom: 14 }}>
+          <Text style={{ color: '#fff', fontSize: 24, fontWeight: '600' }}>{course.title}</Text>
           <Text style={{ color: 'rgba(255,255,255,0.9)', marginTop: 6 }}>{course.teacher_name} · {cohortLabel(course)}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.82)', marginTop: 8 }}>{course.invite_code}</Text>
         </View>
         {info ? <Text style={{ color: colors.danger, marginVertical: 8 }}>{info}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginVertical: 10 }}>

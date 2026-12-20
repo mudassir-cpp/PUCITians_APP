@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Field, Muted, Screen, Title, colors } from '../components/ui';
+import { Button, Field, Screen, colors } from '../components/ui';
 import { messageOf } from '../lib/query';
 import { hasSupabaseConfig } from '../DB/lib/supabase';
 
@@ -29,10 +29,10 @@ export default function LoginScreen() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 72 }}>
-          <Card>
-            <Title>PUCITians</Title>
-            <Muted>PUCIT classes, marks, and wiki in one app.</Muted>
-          </Card>
+          <View style={{ backgroundColor: colors.accent, borderRadius: 8, padding: 20, marginBottom: 18 }}>
+            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '600' }}>PUCITians</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', marginTop: 6 }}>PUCIT classes, marks, and wiki in one app.</Text>
+          </View>
           {!hasSupabaseConfig() ? <Text style={{ color: colors.danger, marginTop: 12 }}>Add the Supabase URL and key in .env.</Text> : null}
           <Field
             style={{ marginTop: 22 }}

@@ -1,20 +1,20 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 export const colors = {
-  bg: '#e6ebf2',
-  card: '#e6ebf2',
-  ink: '#1f2937',
-  muted: '#5f6b7a',
-  line: '#d5dde8',
-  accent: '#1967d2',
+  bg: '#f8f9fa',
+  card: '#ffffff',
+  ink: '#202124',
+  muted: '#5f6368',
+  line: '#dadce0',
+  accent: '#1a73e8',
   mint: '#188038',
   danger: '#d93025',
-  chip: '#e6ebf2',
-  light: '#f7f9fc',
-  shade: '#b7c2d1',
+  chip: '#e8f0fe',
+  light: '#ffffff',
+  shade: '#dadce0',
 };
 
-export const classTones = ['#1967d2', '#188038', '#e37400', '#d93025', '#007b83', '#9334e6'];
+export const classTones = ['#1a73e8', '#188038', '#e37400', '#d93025', '#007b83', '#9334e6'];
 
 export function toneFor(id) {
   const tones = classTones;
@@ -34,37 +34,27 @@ export function Muted({ children }) {
 }
 
 export function Card({ children, style }) {
-  return (
-    <View style={styles.neoLight}>
-      <View style={[styles.card, style]}>{children}</View>
-    </View>
-  );
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function ClassCard({ id, code, title, meta, onPress }) {
   const tone = toneFor(id);
   return (
-    <Pressable onPress={onPress} style={styles.neoLight}>
-      <View style={styles.classCard}>
-        <View style={[styles.classBanner, { backgroundColor: tone }]}>
-          <Text style={styles.classCode}>{code}</Text>
-          <Text style={styles.classTitle}>{title}</Text>
-        </View>
-        <View style={styles.classBody}>
-          <Text style={styles.classMeta}>{meta}</Text>
-          <Text style={[styles.classOpen, { color: tone }]}>Open class</Text>
-        </View>
+    <Pressable onPress={onPress} style={styles.classCard}>
+      <View style={[styles.classBanner, { backgroundColor: tone }]}>
+        <Text style={styles.classTitle}>{title}</Text>
+        <Text style={styles.classCode}>{code}</Text>
+      </View>
+      <View style={styles.classBody}>
+        <Text style={styles.classMeta}>{meta}</Text>
+        <Text style={[styles.classOpen, { color: tone }]}>Open</Text>
       </View>
     </Pressable>
   );
 }
 
 export function Field({ style, ...props }) {
-  return (
-    <View style={styles.fieldWrap}>
-      <TextInput placeholderTextColor={colors.muted} style={[styles.input, style]} {...props} />
-    </View>
-  );
+  return <TextInput placeholderTextColor={colors.muted} style={[styles.input, style]} {...props} />;
 }
 
 export function Button({ label, onPress, tone = 'accent', disabled }) {
@@ -94,105 +84,75 @@ export function Chip({ label, active, onPress }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontSize: 28, fontWeight: '700', color: colors.ink, letterSpacing: -0.4 },
-  muted: { color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 18 },
-  neoLight: {
-    borderRadius: 22,
-    backgroundColor: colors.bg,
-    shadowColor: colors.light,
-    shadowOffset: { width: -6, height: -6 },
-    shadowOpacity: 1,
-    shadowRadius: 10,
-    marginBottom: 14,
-  },
+  title: { fontSize: 26, fontWeight: '600', color: colors.ink },
+  muted: { color: colors.muted, fontSize: 14, marginTop: 4, lineHeight: 20 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 22,
+    borderRadius: 8,
     padding: 16,
-    shadowColor: colors.shade,
-    shadowOffset: { width: 8, height: 8 },
-    shadowOpacity: 0.7,
-    shadowRadius: 12,
-    elevation: 5,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: 12,
   },
   classCard: {
     backgroundColor: colors.card,
-    borderRadius: 22,
+    borderRadius: 8,
     overflow: 'hidden',
-    shadowColor: colors.shade,
-    shadowOffset: { width: 8, height: 8 },
-    shadowOpacity: 0.7,
-    shadowRadius: 12,
-    elevation: 5,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: 12,
   },
   classBanner: {
-    minHeight: 92,
+    minHeight: 88,
     paddingHorizontal: 16,
     paddingVertical: 16,
     justifyContent: 'flex-end',
   },
-  classCode: { color: 'rgba(255,255,255,0.86)', fontSize: 12, fontWeight: '700', marginBottom: 4 },
-  classTitle: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  classTitle: { color: '#fff', fontSize: 20, fontWeight: '600' },
+  classCode: { color: 'rgba(255,255,255,0.88)', fontSize: 12, marginTop: 4 },
   classBody: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
   },
   classMeta: { color: colors.muted, fontSize: 13, flex: 1 },
-  classOpen: { fontSize: 13, fontWeight: '700' },
-  fieldWrap: {
-    borderRadius: 16,
-    backgroundColor: colors.bg,
-    shadowColor: colors.shade,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.55,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: 12,
-  },
+  classOpen: { fontSize: 14, fontWeight: '600' },
   input: {
-    backgroundColor: colors.bg,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 8,
+    paddingHorizontal: 12,
     paddingVertical: 12,
+    marginBottom: 10,
     color: colors.ink,
     fontSize: 15,
-    borderWidth: 1,
-    borderColor: '#dfe6ef',
   },
   button: {
     backgroundColor: colors.accent,
-    borderRadius: 16,
-    paddingVertical: 13,
+    borderRadius: 8,
+    paddingVertical: 12,
     alignItems: 'center',
-    marginBottom: 10,
-    shadowColor: '#0d47a1',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 3,
+    marginBottom: 8,
   },
-  mint: { backgroundColor: colors.mint, shadowColor: '#0d652d' },
-  danger: { backgroundColor: colors.danger, shadowColor: '#a50e0e' },
+  mint: { backgroundColor: colors.mint },
+  danger: { backgroundColor: colors.danger },
   disabled: { opacity: 0.55 },
-  buttonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  buttonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
   chip: {
-    backgroundColor: colors.bg,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     marginRight: 8,
     marginBottom: 8,
-    shadowColor: colors.shade,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 0.45,
-    shadowRadius: 5,
-    elevation: 2,
   },
-  chipActive: { backgroundColor: colors.accent, shadowColor: '#0d47a1' },
-  chipText: { color: colors.ink, fontWeight: '700', fontSize: 13 },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: colors.chip, borderColor: colors.accent },
+  chipText: { color: colors.muted, fontWeight: '600', fontSize: 13 },
+  chipTextActive: { color: colors.accent },
 });

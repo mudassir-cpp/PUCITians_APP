@@ -16,7 +16,7 @@ function RootStack() {
   }
 
   return (
-      <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.ink, headerShadowVisible: false }}>
+      <Stack screenOptions={{ headerStyle: { backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { fontWeight: '600' }, headerShadowVisible: false }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="class/[id]" options={{ title: 'Class' }} />
